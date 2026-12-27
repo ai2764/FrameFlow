@@ -10,7 +10,7 @@ This preview currently distributes source only. It includes neither installers n
 
 ## Run from source
 
-Use Python 3.11 or 3.12 with FFmpeg 5.1 or newer and ffprobe on PATH. Choose a build with libx264 and AAC for film export. Activate a virtual environment and run the following from the repository root.
+Use Python 3.11 or 3.12 with FFmpeg 4.4 or newer and ffprobe on PATH. Choose a build with libx264 and AAC for film export. Activate a virtual environment and run the following from the repository root.
 
 ```sh
 python -m pip install -r requirements.txt

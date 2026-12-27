@@ -192,6 +192,9 @@ class Export(AioHTTPTestCase):
             self.assertEqual([e["start"] for e in entries], [0, 0.917])
             second = out / entries[1]["file"]
             self.assertEqual(await asyncio.to_thread(tela.previous_frames, second), 22)
+            # The 56-frame raw clip begins white and ends black. Only its tail
+            # should match the black take after the history has been trimmed.
+            await asyncio.to_thread(tela.check_history, raw, second)
             with self.assertRaisesRegex(ValueError, "previous 22"):
                 await asyncio.to_thread(tela.check_history, first, second)
             self.assertEqual(set(preview.active(out, state)), {"a", "b"})

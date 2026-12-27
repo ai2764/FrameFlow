@@ -96,10 +96,11 @@ def check_history(previous, raw):
     # A plain video guide is not a temporal prefix. Never cut real footage
     # from an endpoint which accepted the field but ignored the history.
     def samples(path, start):
+        # Both streams are validated at 24 fps. Give each decoded frame one tick
+        # so timestamp offsets cannot duplicate frames, also on FFmpeg 4.4.
         return subprocess.check_output([
             "ffmpeg", "-v", "error", "-i", str(path), "-an",
-            "-vf", f"trim=start_frame={start}:end_frame={start+HISTORY},setpts=PTS-STARTPTS,scale=64:36:flags=area,format=gray",
-            "-fps_mode", "passthrough",
+            "-vf", f"trim=start_frame={start}:end_frame={start+HISTORY},settb=1/24,setpts=N,scale=64:36:flags=area,format=gray",
             "-f", "rawvideo", "-",
         ])
     a = samples(previous, previous_frames(previous) - HISTORY)

@@ -1,6 +1,6 @@
 # Testing FrameFlow
 
-Use a fresh Python 3.11 or 3.12 environment on Windows or Linux. Install FFmpeg 5.1+ and ffprobe on PATH. The tests need libx264, AAC, libvpx-vp9 and libopus. After installing dependencies, tests use temporary projects and local servers. No API keys, personal media, live inference or model downloads are required.
+Use a fresh Python 3.11 or 3.12 environment on Windows or Linux. Install FFmpeg 4.4+ and ffprobe on PATH. The tests need libx264, AAC, libvpx-vp9 and libopus. After installing dependencies, tests use temporary projects and local servers. No API keys, personal media, live inference or model downloads are required.
 
 ```sh
 python -m pip install -r requirements-dev.txt
