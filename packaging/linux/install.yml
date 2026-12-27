@@ -1,0 +1,43 @@
+---
+- name: Install FrameFlow for the current Linux user
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    frameflow_prefix: "{{ lookup('env', 'HOME') }}/.local/opt/FrameFlow"
+    frameflow_installer: "{{ playbook_dir }}/FrameFlow-Linux-x86_64.run"
+    frameflow_digest: "{{ lookup('file', playbook_dir + '/SHA256SUMS').splitlines() | select('search', '  FrameFlow-Linux-x86_64[.]run$') | first | split | first }}"
+  tasks:
+    - name: Check installation paths
+      ansible.builtin.assert:
+        that:
+          - frameflow_prefix.startswith('/')
+          - frameflow_installer.startswith('/')
+    - name: Verify installer against the release checksums
+      ansible.builtin.stat:
+        path: "{{ frameflow_installer }}"
+        checksum_algorithm: sha256
+      register: installer
+    - name: Require the matching Linux package
+      ansible.builtin.assert:
+        that:
+          - installer.stat.isreg | default(false)
+          - installer.stat.checksum == frameflow_digest
+    - name: Install the local editor and native Tela runtime
+      ansible.builtin.command:
+        argv:
+          - /bin/bash
+          - "{{ frameflow_installer }}"
+          - --prefix
+          - "{{ frameflow_prefix }}"
+        creates: "{{ frameflow_prefix }}/frameflow"
+    - name: Check the installed application files
+      ansible.builtin.command:
+        argv: [sha256sum, --quiet, -c, SHA256SUMS]
+        chdir: "{{ frameflow_prefix }}"
+      changed_when: false
+      when: not ansible_check_mode
+    - name: Show the startup command
+      ansible.builtin.debug:
+        msg: "Run {{ frameflow_prefix }}/frameflow. Install your distribution's ffmpeg package before rendering."

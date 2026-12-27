@@ -1,0 +1,57 @@
+FrameFlow   |   Windows x64
+
+Open FrameFlow from Start or the desktop. The editor opens in your browser.
+Double-click its tray icon to reopen it. Wait for any running jobs before
+choosing Quit FrameFlow. Closing the browser alone keeps the service alive.
+
+Local rendering uses the included Tela service. It requires a compatible
+NVIDIA GPU and driver. This CUDA 12.8 build was tested on an RTX 4090.
+Obtain the model weights separately. No models are downloaded by the installer.
+
+1. Click Configure LLM or the current model name to open Connections.
+2. Connect your own OpenAI-compatible vision server. Enter its base URL
+   including /v1 and the exact model ID it advertises.
+3. In Connections, choose Bundled Tela and click Manage weights.
+   Choose a writable H3 models folder and click Check files. An empty folder
+   needs about 59 GB. For existing files, select the folder above vae, loras,
+   diffusion_models and text_encoders. FrameFlow checks names and sizes.
+   Click Download missing to get only missing H3 files from Hugging Face.
+   You can pause and resume in the same folder. FrameFlow verifies SHA-256
+   for each new download. When all six are ready, click Use folder, then
+   Test connections and Save. The first test may take a minute to load H3.
+   The H3 text encoder is separate from your vision server's planning model.
+
+   H3 file list
+
+   diffusion_models\Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors
+   loras\pika_h3_flex_ref2va_v1_bf16.safetensors
+   text_encoders\qwen3vl_32b_minimax_h3_int8_convrot.safetensors
+   vae\minimax_h3_video_vae_int8_convrot.safetensors
+   vae\minimax_h3_video_vae_fp16.safetensors
+   vae\minimax_h3_audio_vae_fp32.safetensors
+
+4. Test connections, then save. FrameFlow starts the bundled Tela service
+   and passes it the tokenizer automatically. Quit FrameFlow from the tray
+   to stop its local processes. You can also select an external Tela server.
+   Use only trusted servers. They receive your selected images and prompts.
+
+FrameFlow includes a private Python runtime and FFmpeg. See Dependencies.txt,
+python\LICENSE.txt, the site-packages licenses and ffmpeg\LICENSE.txt.
+The media tools are distributed as standalone command-line programs.
+FFmpeg build archive and source: https://github.com/FFmpeg-Builds/FFmpeg-Builds
+Tokenizer provenance: assets\qwen2-tokenizer\MANIFEST.json
+
+The bundled Tela 0.4.27 executable is a modified Sfumato AI build.
+Its H3 engine and HTTP server support motion_context_frames for video
+continuation using frames from the previous shot. It was built for SM 8.9.
+Tela remains subject to the Sfumato Source-Available Community License,
+including Section 3's commercial licensing requirements. See tela\licenses
+for the complete Tela license and third-party notices, including the
+NVIDIA CUDA license covering the bundled runtime and cuBLASLt libraries.
+Each model's separate license applies to its weights.
+
+Default application folder: %LOCALAPPDATA%\Programs\FrameFlow
+Default project and settings folder: %LOCALAPPDATA%\FrameFlow
+To remove, quit from the tray, remove the two FrameFlow shortcuts, then
+remove just its application folder. Keep the separate project folder.
+Portable test installs (/NOLINKS) keep projects under userdata in the app folder.

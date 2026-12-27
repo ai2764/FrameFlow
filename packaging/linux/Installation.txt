@@ -1,0 +1,40 @@
+FrameFlow for Linux x86_64  |  Experimental preview
+
+Use Ubuntu 22.04 or newer on x86_64. Install FFmpeg and ffprobe from your
+distribution, for example with sudo apt install ffmpeg. Zenity is optional
+for the folder picker. You can paste the path directly.
+
+Run bash FrameFlow-Linux-x86_64.run as your desktop user.
+Start ~/.local/opt/FrameFlow/frameflow and leave the terminal open.
+Use --no-browser for headless operation or --port 9090 to select another port.
+Open http://127.0.0.1:8791/ locally. Ctrl+C stops the editor and its private
+Tela server. Wait until renders finish before stopping.
+
+In Connections enter your own OpenAI-compatible vision endpoint including
+/v1 and the exact model ID. For local rendering select the parent H3 models
+folder, test the connection and save. A compatible NVIDIA driver and GPU
+are required. The runtime includes CUDA 12.8 libraries and a custom Tela
+0.4.27 build with Motion Context.
+
+In Connections, choose Bundled Tela and click Manage weights.
+Choose a writable H3 models folder and click Check files. An empty folder
+needs about 59 GB. For existing files, select the folder above vae, loras,
+diffusion_models and text_encoders. FrameFlow checks names and sizes.
+Click Download missing to get only missing H3 files from Hugging Face.
+You can pause and resume in the same folder. FrameFlow verifies SHA-256
+for each new download. When all six are ready, click Use folder, then
+Test connections and Save. The first test may take a minute to load H3.
+The H3 text encoder is separate from your vision server's planning model.
+
+H3 file list
+
+diffusion_models/Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors
+loras/pika_h3_flex_ref2va_v1_bf16.safetensors
+text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors
+vae/minimax_h3_video_vae_int8_convrot.safetensors
+vae/minimax_h3_video_vae_fp16.safetensors
+vae/minimax_h3_audio_vae_fp32.safetensors
+
+The app stores projects and settings under ~/.local/share/frameflow
+(or $XDG_DATA_HOME/frameflow). Use a new --prefix for side-by-side installs.
+To remove the app, delete only its installation directory. Keep your data.

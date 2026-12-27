@@ -1,0 +1,4 @@
+requests>=2.31,<3
+Pillow>=10,<14
+
+aiohttp>=3.11,<4

@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FrameFlow</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/api/studio/studio.css" />
+    <script type="module" src="/api/studio/studio.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+          <rect x="1" y="1" width="38" height="38" rx="12" fill="#b4482c" />
+          <g
+            fill="none"
+            stroke="#fff5e4"
+            stroke-width="2.7"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M9 16v-6h6m10 0h6v6M9 24v6h6m10 0h6v-6" />
+            <path d="m16 14 10 6-10 6Z" fill="#fff5e4" />
+          </g></svg
+        >FrameFlow
+      </div>
+      <div class="project">
+        <select id="projects" aria-label="Switch project"></select>
+        <button id="new" title="New project" aria-label="New project">
+          ＋
+        </button>
+      </div>
+      <div class="space"></div>
+      <button id="provider" title="Connections">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 6h8m5 0h3M4 12h2m5 0h9M4 18h10m5 0h1" />
+          <circle cx="14" cy="6" r="2" />
+          <circle cx="8" cy="12" r="2" />
+          <circle cx="16" cy="18" r="2" /></svg
+        ><span id="modelName">Connections</span>
+      </button>
+      <button id="plan" title="Read the storyboard and plan shots">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="m10 4 2.3 6L18 12l-5.7 2.1L10 20l-2-5.9L2 12l6-2zM19 2v6m-3-3h6"
+          /></svg
+        >Plan timeline
+      </button>
+      <button
+        id="write"
+        class="primary"
+        title="Fill only missing prompt fields, one shot at a time"
+      >
+        Write prompts
+      </button>
+    </header>
+    <main>
+      <aside id="bin">
+        <div class="bar">
+          <b>Media</b><span class="space"></span
+          ><button
+            id="folder"
+            title="Import numbered images with a references subfolder"
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M2 19V6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v10a1 1 0 0 1-1 1H3zM2 10h20"
+              /></svg
+            >Import folder
+          </button>
+        </div>
+        <div id="library"></div>
+        <input
+          id="voiceFiles"
+          type="file"
+          accept=".wav,audio/wav,audio/x-wav"
+          multiple
+          hidden
+        />
+        <input
+          id="files"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          multiple
+          hidden
+        />
+        <input id="directory" type="file" webkitdirectory multiple hidden />
+      </aside>
+      <section id="monitor">
+        <div class="bar">
+          <strong id="monitorTitle"></strong><span class="space"></span>
+          <div class="tabs">
+            <button id="source" title="Play the keyframes">Storyboard</button>
+            <button id="movie" title="Play rendered shots with keyframes in the gaps">Film</button>
+          </div>
+        </div>
+        <div id="screen">
+          <img id="still" alt="Selected frame" hidden /><video
+            id="video"
+            controls
+            hidden
+            playsinline
+          ></video>
+          <div id="boardRefs" hidden></div><div id="empty">
+            <svg viewBox="0 0 200 112" width="170" aria-hidden="true">
+              <g stroke="#855646" stroke-width="2.5" stroke-linejoin="round">
+                <rect
+                  x="41"
+                  y="23"
+                  width="110"
+                  height="69"
+                  rx="7"
+                  fill="#f0b883"
+                  transform="rotate(-12 96 57)"
+                />
+                <rect
+                  x="49"
+                  y="23"
+                  width="110"
+                  height="69"
+                  rx="7"
+                  fill="#fff7e9"
+                  transform="rotate(6 104 57)"
+                />
+                <path d="M60 76 87 50l17 18 12-9 29 24Z" fill="#acb998" />
+                <circle cx="129" cy="46" r="9" fill="#db754c" />
+              </g>
+            </svg>
+            <h2>Start with a keyframe</h2>
+            <p>Drop images or a folder here.</p>
+            <button id="startImport" class="primary">Choose images</button>
+          </div>
+        </div>
+        <div class="transport">
+          <div class="readout">
+            <time id="clock">00:00:00</time><time id="length"></time>
+          </div>
+          <div class="playback">
+          <button id="back" title="Previous shot">
+            <svg viewBox="0 0 24 24">
+              <path d="M6 5v14m12-13-9 6 9 6Z" fill="currentColor" />
+            </svg>
+          </button>
+          <button id="play" title="Play or pause (Space)">▶</button>
+          <button id="next" title="Next shot">
+            <svg viewBox="0 0 24 24">
+              <path d="M18 5v14M6 6l9 6-9 6Z" fill="currentColor" />
+            </svg>
+          </button>
+          <button id="loopShot" aria-label="Loop shot" aria-pressed="false" title="Loop shot">
+            <svg viewBox="0 0 24 24"><path d="m15 2 4 4-4 4M19 6H7a4 4 0 0 0-4 4v3m6 9-4-4 4-4M5 18h12a4 4 0 0 0 4-4v-3"/></svg>
+          </button>
+          </div>
+          <div class="takes">
+            <select id="takeList" hidden aria-label="Take in film" title="Choose which take plays in the film"></select>
+            <button id="renderShot" hidden>Render shot</button>
+          </div>
+        </div>
+      </section>
+      <aside id="inspector">
+        <div class="bar tabs">
+          <button id="shotTab">Shot</button><button id="assetTab">Asset</button
+          ><button id="briefTab">Direction</button>
+        </div>
+        <div id="fields"></div>
+      </aside>
+    </main>
+    <section id="timeline">
+      <div class="bar">
+        <b>Timeline</b><span id="stats"></span
+        ><button
+          id="append"
+          title="Plan unused images at the end. Keep existing shots intact."
+          hidden
+        >
+          Append unused
+        </button>
+        <button
+          hidden
+          id="keyframe"
+          title="Generate a keyframe with the vision agent"
+        >
+          ＋ Keyframe
+        </button>
+        <button id="undo" title="Undo (Ctrl + Z)">↶</button
+        ><button id="redo" title="Redo">↷</button>
+        <span class="space"></span>
+        <div class="zoomer">
+          −<input
+            id="zoom"
+            aria-label="Timeline zoom"
+            type="range"
+            min="1"
+            max="6"
+            step=".1"
+            value="1"
+          />+
+        </div>
+        <button id="render" title="Render the current edits with Tela">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 15V3M7 8l5-5 5 5M4 14v6h16v-6" /></svg
+          >Export film
+        </button>
+      </div>
+      <div id="tracks">
+        <div id="labels"><span>24 fps</span><b>Shots</b><b id="imageLabel">Refs</b><b id="voiceLabel">Voice</b></div>
+        <div id="scroll"><div id="rail"></div></div>
+      </div>
+    </section>
+    <footer>
+      <span id="light"></span><span id="status" role="status"></span
+      ><button id="stop" hidden>Stop after step</button
+      ><span class="space"></span
+      ><a id="download" hidden download="Film-704p.mp4">Download MP4 ↓</a
+      ><span id="engine"
+        >Tela &nbsp; / &nbsp; H3 Ref2VA &nbsp; / &nbsp; 6 steps &nbsp; / &nbsp;
+        704p</span
+      >
+    </footer>
+    <dialog id="junction" aria-label="Shot transition">
+      <div id="pair"></div>
+      <button id="motion" class="motionSwitch" role="switch" aria-checked="false" aria-describedby="motionHelp">Motion Context</button>
+      <div id="motionHelp"></div>
+      <button id="reuse" hidden>Share ending frame</button>
+    </dialog>
+    <dialog id="createFrame">
+      <form id="frameForm">
+        <h2>New keyframe</h2>
+        <label>Insert at<select id="position"></select></label>
+        <div id="neighbours"></div>
+        <label
+          >What happens here?<textarea
+            id="idea"
+            maxlength="1000"
+            rows="4"
+            placeholder="Alex points at a pink balloon over the castle. Sam looks up."
+            required
+          ></textarea>
+        </label>
+        <p id="agentNote"></p>
+        <div class="row">
+          <button id="cancelFrame" type="button">Cancel</button
+          ><span class="space"></span
+          ><button class="primary">Generate preview</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="candidate">
+      <h2>Review keyframe</h2>
+      <img id="result" alt="New keyframe preview" />
+      <div id="picked"></div>
+      <p id="reason"></p>
+      <details>
+        <summary>Image prompt</summary>
+        <p id="promptText"></p>
+      </details>
+      <div class="row">
+        <button id="discard">Discard</button><button id="retry">Revise</button
+        ><span class="space"></span
+        ><button id="accept" class="primary">Insert shot</button>
+      </div>
+    </dialog>
+    <dialog id="info">
+      <form id="settings">
+        <h2>Connections</h2>
+        <label
+          >Vision endpoint · OpenAI compatible<input
+            id="endpoint"
+            type="url"
+            placeholder="http://127.0.0.1:1234/v1"
+            required
+        /></label>
+        <label
+          >Vision model ID · your LLM<input
+            id="model"
+            placeholder="Use the exact ID from your server"
+            maxlength="200"
+        /></label>
+        <div id="imageSettings" hidden>
+          <label
+            >Image endpoint · optional<input
+              id="imageUrl"
+              type="url"
+              placeholder="http://127.0.0.1:8792/v1"
+          /></label>
+          <label
+            >Image model<input
+              id="imageModel"
+              placeholder="qwen-image-2.1"
+              maxlength="200"
+          /></label>
+        </div>
+        <div id="localTela" hidden>
+          <label for="telaModels">H3 models folder <span>Bundled Tela</span></label>
+          <div class="row">
+            <input id="telaModels" type="text" placeholder="Select a folder or manage weights"
+              spellcheck="false" aria-describedby="telaHelp" />
+            <button type="button" id="browseTela">Browse</button>
+          </div>
+          <div class="row weightsRow"><small id="telaHelp">6 files for rendering · 58.7 GB</small>
+            <button type="button" id="manageWeights">Manage weights</button></div>
+        </div>
+        <label id="telaServer">Tela server<input id="tela" type="url" required /></label>
+        <details id="planningAdvanced">
+          <summary>Advanced</summary>
+          <label id="externalOption" hidden>
+            <input id="externalTela" type="checkbox" /> Use an external Tela server
+          </label>
+          <label>Planning images per request<input id="planningLimit" type="number" min="5" max="24" step="1" required value="9" /></label>
+          <small>Includes references. Larger projects continue in batches.</small>
+          <label>Model response format
+            <select id="mode" aria-describedby="modeHelp">
+              <option value="tools">Tool calls</option>
+              <option value="schema">JSON schema</option>
+              <option value="json">JSON</option>
+            </select>
+          </label>
+          <small id="modeHelp">Change only if your model server needs another format for shot plans and prompts.</small>
+        </details>
+        <p id="externalHint">
+          The vision model plans shots from your images. Tela renders
+          individual shots and film exports.
+        </p>
+        <p id="localHint" hidden>FrameFlow starts Tela when you test or save. You can leave the folder blank to plan shots first.</p>
+        <output id="connectionStatus" aria-live="polite"></output>
+        <div class="row">
+          <button type="button" id="test">Test connections</button
+          ><span class="space"></span
+          ><button id="cancel" type="button">Cancel</button
+          ><button class="primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="weightsPanel" aria-labelledby="weightsTitle">
+      <header class="row"><h2 id="weightsTitle">H3 weights</h2><span>Bundled Tela</span></header>
+      <p>These files render video. Connect your vision LLM separately.</p>
+      <label for="weightRoot">H3 models folder</label>
+      <div class="row"><input spellcheck="false" id="weightRoot" type="text">
+        <button id="weightBrowse">Browse</button><button id="weightScan">Check files</button></div>
+      <div class="row weightTotals"><strong id="countWeights"></strong><span class="space"></span><span id="diskWeights"></span></div>
+      <progress id="weightProgress" max="1"></progress>
+      <div id="weightFiles"></div>
+      <small>Before downloading, check that the <a href="https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">H3 license</a> and each file’s terms allow your location and intended use.</small>
+      <output id="weightStatus" aria-live="polite"></output>
+      <div class="row"><button id="weightClose">Close</button><span class="space"></span>
+        <button id="fetchWeights" class="primary">Download missing</button>
+        <button id="useWeights" class="primary" hidden>Use folder</button></div>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+[run]
+branch = True
+source = .
+omit =
+    test_*.py
+    browser_tests/*
+    .qa/*
+    .venv/*
+
+[report]
+include_namespace_packages = True
+precision = 2
+show_missing = True
