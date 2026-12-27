@@ -57,8 +57,8 @@ jobs:
           result = json.loads(Path("coverage.json").read_text(encoding="utf-8"))["totals"]
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               for label, covered, total, floor in (
-                  ("Lines", "covered_lines", "num_statements", 85),
-                  ("Branches", "covered_branches", "num_branches", 75),
+                  ("Lines", "covered_lines", "num_statements", 90),
+                  ("Branches", "covered_branches", "num_branches", 82),
               ):
                   pct = 100 * result[covered] / result[total]
                   print(f"{label} {result[covered]}/{result[total]} ({pct:.2f}%)", file=summary)
@@ -73,7 +73,11 @@ jobs:
             coverage.xml
           if-no-files-found: error
           retention-days: 7
-      - name: Install Chromium
+      - name: Install Chromium on Linux
+        if: runner.os == 'Linux'
         run: python -m playwright install --with-deps chromium --only-shell
+      - name: Install Chromium on Windows
+        if: runner.os == 'Windows'
+        run: python -m playwright install chromium --only-shell
       - name: Exercise the editor in Chromium
         run: python -m unittest discover -s browser_tests -v

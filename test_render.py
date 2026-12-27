@@ -1,6 +1,7 @@
 """Real FFmpeg integration with synthetic frames and an in-process Tela HTTP double."""
 
 import asyncio
+import os
 import subprocess
 import tempfile
 import unittest
@@ -149,6 +150,7 @@ def clip(path, frames, first_color, second_color=None):
 
 class Export(AioHTTPTestCase):
     async def get_application(self):
+        self.enterContext(patch.dict(os.environ, NO_PROXY='*'))
         self.posts = []
         app = web.Application()
 
