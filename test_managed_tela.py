@@ -62,7 +62,8 @@ class BundledEngineTest(unittest.TestCase):
               patch.object(mt.subprocess, "Popen", return_value=proc) as spawn):
             settings = dict(tela_mode="bundled", tela_models=str(self.models))
             engine.ensure(str(self.models), data)
-            with engine.render(settings, data) as (url, key):
+            with engine.render(settings, data) as (url, key, native):
+                self.assertFalse(native)
                 self.assertEqual(url, "http://127.0.0.1:52206")
                 self.assertEqual(key, mt.fingerprint(self.models.resolve()))
                 with self.assertRaises(ValueError):
@@ -77,11 +78,34 @@ class BundledEngineTest(unittest.TestCase):
             engine.stop()
             proc.terminate.assert_called_once()
 
+    def test_official_profile_selects_the_matching_server_and_cache(self):
+        marker = self.root / "tela/version.txt"
+        marker.write_text("unrecognized")
+        with self.assertRaisesRegex(ValueError, "Unsupported bundled"):
+            mt.bundled_version(self.root)
+        marker.write_text("0.6.4\n")
+        data = self.root / "state/projects"
+        engine = mt.Engine()
+        settings = dict(tela_mode="bundled", tela_models=str(self.models))
+        with (patch.dict(os.environ, FRAMEFLOW_BUNDLE=str(self.root), FRAMEFLOW_TELA_VRAM="20gb"),
+              patch.object(mt, "health", return_value={"ready": True}) as probe,
+              patch.object(mt.subprocess, "Popen") as spawn):
+            spawn.return_value.poll.return_value = None
+            with engine.render(settings, data) as (url, key, native):
+                self.assertTrue(native)
+                self.assertNotEqual(key, mt.fingerprint(self.models.resolve()))
+                probe.assert_called_once_with(url, "0.6.4")
+                self.assertEqual(spawn.call_args.args[0][-3:], ["--offline", "--audio", "generate"])
+            engine.stop()
+            with engine.render({"tela_mode": "external", "tela": url}, data) as endpoint:
+                self.assertEqual(endpoint, (url, None, True))
+            spawn.assert_called_once()
+
     def test_unowned_external_service(self):
         engine = mt.Engine()
-        with patch.object(mt.subprocess, "Popen") as spawn:
+        with patch.object(mt.subprocess, "Popen") as spawn, patch.object(mt, "health", return_value={}):
             with engine.render({"tela_mode":"external", "tela":"http://127.0.0.1:8766"}, self.root) as endpoint:
-                self.assertEqual(endpoint, ("http://127.0.0.1:8766", None))
+                self.assertEqual(endpoint, ("http://127.0.0.1:8766", None, False))
             engine.stop()
             spawn.assert_not_called()
 

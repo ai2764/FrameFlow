@@ -1,0 +1,28 @@
+FrameFlow | Windows x64 and Linux x86_64 | Private test build
+
+This build uses official Tela 0.6.4 for H3 with the six-step Pika profile.
+Use a compatible NVIDIA driver for CUDA 12.8. No model weights are included.
+Keep the old installation and your projects. Install in a new empty folder.
+
+Windows: Run FrameFlow-Setup.exe. Launch FrameFlow from Start and quit from
+the tray when finished. Projects are under %LOCALAPPDATA%/FrameFlow.
+Linux: Use Ubuntu 22.04 or newer. Install FFmpeg and ffprobe. Run
+bash FrameFlow-Linux-x86_64.run --prefix "$HOME/FrameFlow-064"
+and start "$HOME/FrameFlow-064/frameflow". Ctrl+C stops the editor.
+Projects use $XDG_DATA_HOME/frameflow or ~/.local/share/frameflow.
+
+Open Connections. Enter your vision server base URL including /v1 and the
+exact model ID. Choose Bundled Tela, Manage weights and the H3 folder
+containing diffusion_models, loras, text_encoders and vae. Check files,
+obtain any missing files after reviewing their terms, then Use folder,
+Test connections and Save. Reuse your existing six H3 files. An empty
+folder needs about 59 GB. The vision model is separate.
+
+Motion Context uses the previous shot's last 22 pictures. Keep voice
+references off on the incoming shot. External services receive selected
+media and prompts. Only connect trusted servers.
+
+See app/THIRD_PARTY.md, tela/licenses, assets/qwen2-tokenizer/MANIFEST.json
+and the included Python and dependency notices. Tela has its own Business
+Source License 1.1. The media tools and all models have separate terms.
+Windows also includes FFmpeg and Dependencies.txt. See ffmpeg/LICENSE.txt.

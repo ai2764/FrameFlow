@@ -33,7 +33,17 @@ env = os.environ.copy()
 env["PATH"] = str(Path(env["WINDIR"]) / "System32")
 version = subprocess.check_output([root / "tela/tela.exe", "--version"], cwd=root,
                                   env=env, stderr=subprocess.STDOUT, timeout=20)
-assert b"0.4.27" in version, version
+if "tela/version.txt" in manifest:
+    assert (root / "tela/version.txt").read_text().strip() == "0.6.4"
+    assert b"0.6.4" in version, version
+    tokenizer = root / "assets/qwen2-tokenizer"
+    token_hashes = json.loads((tokenizer / "MANIFEST.json").read_text())["sha256"]
+    for name in ("vocab.json", "merges.txt", "tokenizer_config.json"):
+        assert hashlib.sha256((tokenizer / name).read_bytes()).hexdigest() == token_hashes[name]
+    for name in ("avcodec-59.dll", "avformat-59.dll", "avutil-57.dll", "licenses/THIRD_PARTY_NOTICES.txt"):
+        assert "tela/" + name in manifest
+else:
+    assert b"0.4.27" in version, version
 print(version.decode().strip())
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 base = "http://127.0.0.1:%s" % port

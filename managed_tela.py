@@ -1,4 +1,4 @@
-"""Own a private copy of the patched Tela server in installed builds."""
+"""Own a private copy of the Tela server in installed builds."""
 from __future__ import annotations
 
 import atexit
@@ -14,6 +14,20 @@ import threading
 import time
 
 import requests
+
+UPSTREAM = "0.6.4"
+LEGACY = "0.4.27"
+
+
+def bundled_version(root):
+    # The original offline builds predate the version marker.
+    marker = root / "tela/version.txt"
+    if not marker.exists():
+        return LEGACY
+    if marker.read_text(encoding="ascii").strip() != UPSTREAM:
+        raise ValueError("Unsupported bundled Tela version. Reinstall FrameFlow.")
+    return UPSTREAM
+
 
 CHECKPOINT = "Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors"
 LORA = "pika_h3_flex_ref2va_v1_bf16.safetensors"
@@ -94,12 +108,13 @@ def validate_models(raw):
     return models.resolve()
 
 
-def fingerprint(models):
+def fingerprint(models, version=LEGACY):
     files = [os.path.normcase(str(models))]
     for name in WEIGHTS:
         st = (models / name).stat()
         files.extend((str(st.st_size), str(st.st_mtime_ns)))
-    return "tela-0.4.27-motion-pika6/" + hashlib.sha256("\n".join(files).encode()).hexdigest()
+    profile = "motion" if version == LEGACY else "extend"
+    return f"tela-{version}-{profile}-pika6/" + hashlib.sha256("\n".join(files).encode()).hexdigest()
 
 
 def private_port():
@@ -124,7 +139,7 @@ def vram_budget():
     return "auto"
 
 
-def health(url):
+def health(url, version=LEGACY):
     try:
         with requests.Session() as client:
             client.trust_env = False
@@ -135,7 +150,7 @@ def health(url):
                     isinstance(data, dict)
                     and data.get("ok") is True
                     and isinstance(data.get("ready"), bool)
-                    and data.get("version") == "0.4.27"
+                    and data.get("version") == version
                 ):
                     return data
     except (requests.RequestException, ValueError):
@@ -173,12 +188,13 @@ class Engine:
             if not supported():
                 raise ValueError("The installed Tela runtime is unavailable.")
             folder = validate_models(raw)
-            identity = fingerprint(folder)
+            root = Path(os.environ["FRAMEFLOW_BUNDLE"]).resolve()
+            version = bundled_version(root)
+            identity = fingerprint(folder, version)
             if self.process and self.process.poll() is None and identity == self.identity:
-                if health(self.url).get("ready"):
+                if health(self.url, version).get("ready"):
                     return self.url
             self.switch_off()
-            root = Path(os.environ["FRAMEFLOW_BUNDLE"]).resolve()
             exe = root / "tela" / ("tela.exe" if os.name == "nt" else "tela")
             vocab = root / "assets/qwen2-tokenizer"
             if not exe.is_file() or not (vocab / "vocab.json").is_file():
@@ -194,6 +210,8 @@ class Engine:
                    "--models", str(folder), "--tokenizer", str(vocab), "--preload-codecs", "off",
                    "--vram-budget", vram_budget(),
                    "--lora", "none", "--lora", LORA + ":1.0:branch"]
+            if version == UPSTREAM:
+                cmd.extend(["--offline", "--audio", "generate"])
             env = {k: v for k,v in os.environ.items()
                    if not k.upper().startswith(("TELA_", "H3_", "FRAMEFLOW_", "FRAMEHEARTH_"))}
             env.update(TELA_MODELS=str(folder), TELA_OUTPUT_DIR=str(work / "output"),
@@ -206,6 +224,7 @@ class Engine:
                 env["TMPDIR"] = str(work / "tmp")
                 lib = str(exe.parent / "lib")
                 env["LD_LIBRARY_PATH"] = os.pathsep.join(filter(None, (lib, env.get("LD_LIBRARY_PATH"))))
+            self.version = version
             log = work / "service.log"
             with log.open("wb") as sink:
                 self.process = subprocess.Popen(
@@ -214,7 +233,7 @@ class Engine:
             self.identity, self.url = identity, url
             deadline = time.monotonic() + (300 if sys.platform == "linux" else 90)
             while time.monotonic() < deadline and self.process.poll() is None:
-                if health(url).get("ready") and self.process.poll() is None:
+                if health(url, version).get("ready") and self.process.poll() is None:
                     return url
                 time.sleep(0.25)
             code = self.process.poll()
@@ -225,14 +244,16 @@ class Engine:
     @contextmanager
     def render(self, settings, data):
         if settings["tela_mode"] == "external":
-            yield settings["tela"], None
+            url = settings["tela"]
+            native = bool(health(url, UPSTREAM))
+            yield url, None, native
             return
         with self.lock:
             url = self.ensure(settings["tela_models"], data)
             self.renders += 1
             key = self.identity
         try:
-            yield url, key
+            yield url, key, self.version == UPSTREAM
         finally:
             with self.lock:
                 self.renders -= 1

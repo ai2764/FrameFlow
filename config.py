@@ -121,6 +121,9 @@ def test(raw):
                 ready = info.get("ready") is True and info.get("ok", True) is True
                 ok &= ready
                 label = "Bundled Tela" if c["tela_mode"] == "bundled" else "Tela"
+                version = info.get("version")
+                if version in (managed_tela.LEGACY, managed_tela.UPSTREAM):
+                    label += " " + version
                 messages.append(label + (" ready" if ready else " warming up"))
         except (requests.RequestException, ValueError, KeyError, TypeError):
             ok = False

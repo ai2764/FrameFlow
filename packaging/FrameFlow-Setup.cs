@@ -103,7 +103,7 @@ sealed class Setup : Form {
         TextAt("Keyframe video editor", 16, Quiet, false, 102, 64, 332, 28);
         TextAt("Windows  x64", 16, Quiet, false, 532, 46, 140, 30);
         heading = TextAt("Install FrameFlow", 32, Ink, true, 30, 116, 610, 51);
-        sub = TextAt("Includes custom Tela, the Qwen tokenizer and FFmpeg.", 20, Ink, false, 33, 174, 620, 34);
+        sub = TextAt("Includes Tela, the Qwen tokenizer and FFmpeg.", 20, Ink, false, 33, 174, 620, 34);
         note = TextAt("Local rendering requires a compatible NVIDIA GPU and driver.\nDownload the model weights separately.", 18, Quiet, false,
                        33, 209, 620, 52);
         title = TextAt("Install location", 16, Sage, true, 34, 266, 580, 27);

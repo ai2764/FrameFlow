@@ -1,5 +1,6 @@
 """Native Tela transport. Render tickets survive service restarts."""
 
+import base64
 import json
 import re
 import shutil
@@ -132,8 +133,11 @@ def trim_history(raw, dst, frames):
     ], check=True)
 
 
-def take(url, root, shot, parts, images, report, previous=None, cache_key=None, seed=None):
+def take(url, root, shot, parts, images, report, previous=None, cache_key=None, seed=None, native=False):
     args = payload(shot, parts)
+    if native:
+        # Tela 0.6.4 treats the multipart field "audio" as an uploaded reference.
+        args["options"] = "audio=" + args.pop("audio")
     if seed is not None:
         args["seed"] = seed
     if previous is not None:
@@ -142,7 +146,9 @@ def take(url, root, shot, parts, images, report, previous=None, cache_key=None, 
             raise ValueError("Motion Context cannot use a voice reference on this Tela profile. Turn it off for this shot.")
         # Round up the entire canvas to Tela's 17k+5 grid. Keep only the
         # requested new frames, so timeline duration never grows.
-        args.update(motion_context_frames=HISTORY, frames=((shot.frames + HISTORY - 5 + 16) // 17) * 17 + 5)
+        args["frames"] = ((shot.frames + HISTORY - 5 + 16) // 17) * 17 + 5
+        if not native:
+            args["motion_context_frames"] = HISTORY
         images = [*images, (previous, film.digest(previous.read_bytes()))]
     key = film.digest(
         json.dumps([cache_key or url, args, [sha for _, sha in images]], sort_keys=True).encode()
@@ -176,6 +182,12 @@ def take(url, root, shot, parts, images, report, previous=None, cache_key=None, 
             data = p.read_bytes()
             if film.digest(data) != sha:
                 raise ValueError("A reference file changed")
+            if native and p == previous:
+                # The native video anchor defaults to the head and includes audio.
+                # Lock only the final 22 pictures at frame 0. Never log the upload.
+                args["extend"] = ("data:video/mp4;base64," + base64.b64encode(data).decode("ascii")
+                                  + f":{HISTORY}:at=0:tail:no-audio")
+                continue
             files.append(
                 (
                     "ref",
@@ -239,7 +251,7 @@ def take(url, root, shot, parts, images, report, previous=None, cache_key=None, 
     return dst
 
 
-def render(folder, out, state, url, report, cache_key=None):
+def render(folder, out, state, url, report, cache_key=None, native=False):
     from timeline import compile_shot
 
     if not state["shots"]:
@@ -261,7 +273,7 @@ def render(folder, out, state, url, report, cache_key=None):
         report(label)
         takes.append(preview.render_one(
             folder, out, state, i, url, lambda msg: report(label + " · " + msg),
-            cache_key, fresh=False
+            cache_key, fresh=False, native=native
         ))
     report("Assembling 704p master")
     return film.assemble(out, [j[0] for j in jobs], takes)

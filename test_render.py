@@ -1,6 +1,7 @@
 """Real FFmpeg integration with synthetic frames and an in-process Tela HTTP double."""
 
 import asyncio
+import base64
 import os
 import subprocess
 import tempfile
@@ -152,10 +153,12 @@ class Export(AioHTTPTestCase):
     async def get_application(self):
         self.enterContext(patch.dict(os.environ, NO_PROXY='*'))
         self.posts = []
+        self.options = []
         app = web.Application()
 
         async def submit(req):
             form = await req.post()
+            self.options.append((form.get("audio"), form.get("options"), form.get("extend")))
             self.posts.append((form["frames"], form.get("motion_context_frames"),
                                [p.content_type for p in form.getall("ref")]))
             return web.json_response({"id": str(len(self.posts))})
@@ -171,7 +174,13 @@ class Export(AioHTTPTestCase):
         app.router.add_get("/v1/videos/{id}/content", content)
         return app
 
+    async def test_tela_064_native_motion(self):
+        await self.check_export(native=True)
+
     async def test_shot_to_continuation_to_master_and_reuse(self):
+        await self.check_export(native=False)
+
+    async def check_export(self, native):
         with tempfile.TemporaryDirectory() as tmp:
             self.root = Path(tmp)
             out = self.root / "output"
@@ -182,11 +191,20 @@ class Export(AioHTTPTestCase):
             await asyncio.to_thread(clip, raw, 56, "white", "black")
             url = str(self.client.make_url("/")).rstrip("/")
             def export():
-                return tela.render(self.root, out, state, url, lambda _: None)
+                return tela.render(self.root, out, state, url, lambda _: None, native=native)
             master = await asyncio.to_thread(export)
-            self.assertEqual([(n, h, len(refs)) for n, h, refs in self.posts],
-                             [("22", None, 1), ("56", "22", 2)])
-            self.assertEqual(self.posts[1][-1][-1], "video/mp4")
+            summary = [(n, h, len(refs)) for n, h, refs in self.posts]
+            if native:
+                self.assertEqual(summary, [("22", None, 1), ("56", None, 1)])
+                data = "data:video/mp4;base64," + base64.b64encode(first.read_bytes()).decode("ascii")
+                self.assertEqual(self.options, [(None, "audio=generate", None),
+                                                (None, "audio=generate", data + ":22:at=0:tail:no-audio")])
+                requests = list(out.glob("takes/*/request.json"))
+                self.assertEqual(len(requests), 2)
+                self.assertTrue(all("base64" not in p.read_text(encoding="utf8") for p in requests))
+            else:
+                self.assertEqual(summary, [("22", None, 1), ("56", "22", 2)])
+                self.assertEqual(self.posts[1][-1][-1], "video/mp4")
             await asyncio.to_thread(tela.validate, master, 44)
             entries = film.load(out / "timeline.json")
             self.assertEqual([e["start"] for e in entries], [0, 0.917])

@@ -1,5 +1,7 @@
 # FrameFlow Linux x86_64
 
+For the current private runtime see [Tela 0.6.4](../README.md#tela-064-private-update). The original build instructions follow.
+
 Review [distribution requirements](../../THIRD_PARTY.md) before sharing any build. The build uses a private, clean workspace outside the repository. Keep the
 patched Tela source at src, including its local motion-context changes on
 694a37177a438eb73c9f37e80482044a69e4a517. The unmodified upstream checkout

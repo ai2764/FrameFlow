@@ -6,7 +6,7 @@ Arrange pictures in a local browser timeline and add rough ideas as you go. A vi
 
 **Windows and Linux** · [Run from source](#run-from-source) · [Editing](#edit) · [Tests](TESTING.md) · [MIT license](LICENSE)
 
-This preview currently distributes source only. It includes neither installers nor third-party runtimes, weights, tokenizer files or the Tela modification. Review [third-party terms](THIRD_PARTY.md) before choosing a renderer, downloading models or preparing a bundle. In particular, [MiniMax H3](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) has territorial and use restrictions.
+The source distribution and editor-only preview run separately from the private offline builds. It includes neither installers nor third-party runtimes, weights, tokenizer files or the Tela modification. Review [third-party terms](THIRD_PARTY.md) before choosing a renderer, downloading models or preparing a bundle. In particular, [MiniMax H3](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) has territorial and use restrictions.
 
 ## Run from source
 
@@ -33,7 +33,7 @@ Click the model name to open **Connections**. Enter the OpenAI-compatible base U
 
 For a vision server requiring a key, set both FRAMEFLOW_API_KEY and FRAMEFLOW_KEY_ORIGIN in the process environment before launch. The latter must match the full vision base URL including /v1. The browser never receives the secret. Settings live in settings.local.json. Existing FRAMEHEARTH_ variables still work. FRAMEFLOW_ takes priority. Keep the API key and key origin under the same prefix. FRAMEFLOW_CONFIG and FRAMEFLOW_HOME override the settings path and data root.
 
-Use a running Tela H3 Ref2VA service with compatible weights, the Pika six-step profile and generated audio. FrameFlow submits ordered multipart references to /v1/videos, tracks the ticket and saves the returned MP4 locally. The output is 1280 × 704 at 24 fps. For source installs, supply your own Tela service. Both installers include it.
+Use a running Tela H3 Ref2VA service with compatible weights, the Pika six-step profile and generated audio. FrameFlow submits ordered multipart references to /v1/videos, tracks the ticket and saves the returned MP4 locally. The output is 1280 × 704 at 24 fps. For source installs, supply your own Tela service. The 0.6.4 offline build uses upstream Tela with its H3 preset, not the MAGI-2 pipeline. For an external server use the server root URL and keep /health accessible. Test connections displays the detected version. The editor-only download still requires a separate server.
 
 ## Edit
 
@@ -62,7 +62,7 @@ Use the character's look for this story. Include the hairline, full hairstyle an
 
 Click **Cut** between two shots to see their keyframes and numbers. Turn on **Motion Context** to continue the movement from left to right. The boundary now reads **Motion →**. Click it again to turn off the link. Sharing a still is independent of sharing motion. Reordering clears a motion link if the preceding shot changes.
 
-This requires a patched Tela service with native `motion_context_frames=22` support. The preceding rendered MP4 is sent to the configured service after the images. It uses the last 22 frames. FrameFlow checks the returned prefix, trims the corresponding picture and audio, and removes grid padding. The timeline length stays unchanged. Changing the preceding video invalidates the continuation cache. Voice WAVs on the incoming shot are incompatible with this profile. Use a shared image alone for those shots. Motion continuity does not guarantee continuous sound.
+Tela 0.6.4 supports this through native `extend` with `:22:at=0:tail:no-audio`. The older patched 0.4.27 service uses `motion_context_frames=22`. Both receive the preceding rendered MP4 and reuse its last 22 pictures. The 0.6.4 profile sends `audio=generate` via `options`, since the multipart `audio` field is reserved for file uploads. Unrecognized versions retain the legacy protocol. FrameFlow checks the returned prefix, trims the corresponding picture and audio, and removes grid padding. The timeline length stays unchanged. Changing the preceding video invalidates the continuation cache. Voice WAVs on the incoming shot are incompatible with this profile. Use a shared image alone for those shots. Motion continuity does not guarantee continuous sound.
 
 ## Voice references
 
@@ -120,12 +120,12 @@ open and press Ctrl+C after jobs finish. Use `--no-browser` for SSH with local
 port forwarding. Projects and settings live in `$XDG_DATA_HOME/frameflow`
 or `~/.local/share/frameflow`.
 
-The Linux installer includes Python, the editor, Qwen tokenizer, patched Tela
+The Linux installer includes Python, the editor, Qwen tokenizer, Tela 0.6.4
 and CUDA runtime libraries. Install FFmpeg including ffprobe with your system
 package manager. A compatible NVIDIA driver is required for local H3 rendering.
 Use your own OpenAI-compatible vision endpoint and model weights. Paste the
 models path in Connections or install Zenity for a desktop folder picker.
-The install directory contains Installation.txt with the required file list.
+The install directory contains Installation.txt. Manage weights lists the required files.
 
 For an optional local Ansible install, keep the Linux installer, SHA256SUMS
 and install.yml together. Run `ansible-playbook -i localhost, install.yml`.
@@ -133,7 +133,7 @@ Set `-e frameflow_prefix=/absolute/path` to choose another directory.
 
 ### Windows installer
 
-Open FrameFlow-Setup.exe, choose an empty folder and click Install. Use **Open FrameFlow**. The editor, Python, FFmpeg, Qwen tokenizer, CUDA runtime and custom Tela 0.4.27 with motion context are included. Install a compatible NVIDIA driver separately. Testing used an RTX 4090. After installation, **Manage weights** lets you download the H3 files.
+Run FrameFlow-Setup.exe, choose an empty folder and click Install. Select **Open FrameFlow**. The updated build includes the editor, Python, FFmpeg, the Qwen tokenizer, CUDA libraries and Tela 0.6.4. Install a compatible NVIDIA driver separately. The updated build still needs full GPU inference validation. After installation, **Manage weights** lets you download the H3 files.
 
 Under **Configure LLM → Connections**, enter your own OpenAI-compatible vision endpoint and exact model ID. For **H3 models folder**, select the parent of diffusion_models, text_encoders, vae and loras. See Installation.txt for the six required filenames. **Test connections** starts the bundled server on a private local port. Save the settings and render. Closing the browser leaves the service available. **Quit FrameFlow** in the tray closes the editor and its private server. Advanced settings allow an external Tela service instead.
 

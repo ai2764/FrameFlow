@@ -186,12 +186,12 @@ def run(pid, state, action, index, idea=""):
             settings = config.current()
             if settings["tela_mode"] == "bundled":
                 report("Starting bundled Tela…")
-            with managed_tela.engine.render(settings, config.DATA) as (url, key):
+            with managed_tela.engine.render(settings, config.DATA) as (url, key, native):
                 if action == "render-shot":
                     report(f"Rendering shot {index + 1}")
-                    takes.render_one(folder, output, state, index, url, report, key, fresh=True)
+                    takes.render_one(folder, output, state, index, url, report, key, fresh=True, native=native)
                 else:
-                    tela.render(folder, output, state, url, report, cache_key=key)
+                    tela.render(folder, output, state, url, report, cache_key=key, native=native)
             state["film"] = action == "render"
             with LOCK:
                 save(pid, state)

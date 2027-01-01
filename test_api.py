@@ -425,9 +425,12 @@ class EditorAPI(AioHTTPTestCase):
                 (200, dict(valid, ready=1), False),
                 (200, dict(valid, ok="false"), False),
                 (200, dict(valid, version="other"), False),
+                (200, dict(valid, version="0.6.4"), False),
                 (200, [], False),
             ):
                 with self.subTest(status=status, body=body):
                     url = str(upstream.make_url("/")).rstrip("/")
                     info = await asyncio.to_thread(managed_tela.health, url)
                     self.assertEqual(bool(info.get("ready")), expected)
+                    upstream_info = await asyncio.to_thread(managed_tela.health, url, managed_tela.UPSTREAM)
+                    self.assertEqual(bool(upstream_info.get("ready")), body == dict(valid, version="0.6.4"))

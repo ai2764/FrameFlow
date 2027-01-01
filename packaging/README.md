@@ -4,11 +4,29 @@ This recipe requires separately supplied, licensed inputs. Review [distribution 
 
 The per-user installer includes FrameFlow, the Tela-compatible Qwen2 tokenizer,
 a private Python runtime, Python wheels, ffmpeg and ffprobe. It runs without
-a package manager or a network connection. A private patched Tela service is bundled. The vision
-endpoint and all model weights remain external. See [Installation.txt](Installation.txt) for connection,
+a package manager or a network connection. The private builds include a local Tela service. The vision
+endpoint and all model weights remain external. See [the updated installation notes](Installation-064.txt) for connection,
 startup and removal instructions.
 
-## Build
+## Tela 0.6.4 private update
+
+Use Python 3.11+ with Pillow. The Windows target also requires the .NET Framework compiler on Windows. Supply the original private FrameFlow preview.1 installers
+in BASE, the [official CUDA 12.8 archives](https://github.com/sfumato-ai/tela/releases/tag/v0.6.4)
+in RELEASE and a fresh output directory. The offline updater checks both SHA-256 pins
+before reusing the launchers and Python. It replaces the application, old patched
+renderer, codecs used by Tela and tokenizer. It excludes weights and calibration files.
+
+~~~sh
+python packaging/upgrade.py windows --base BASE --release RELEASE --out OUT
+python packaging/upgrade.py linux --base BASE --release RELEASE --out OUT
+cd OUT
+sha256sum FrameFlow-Setup.exe FrameFlow-Linux-x86_64.run install.yml > SHA256SUMS
+~~~
+
+Install to a new folder. Check both manifests and test a real H3 continuation
+before release. Keep the original installers for rollback.
+
+## Original 0.4.27 build
 
 Use 64-bit Python 3.12 with Pillow, pip and the .NET Framework 4.8 compiler
 on Windows. Pass a build directory outside the source tree. Supply the

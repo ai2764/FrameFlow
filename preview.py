@@ -102,7 +102,7 @@ def promote(out, state, index, key, ledger=None):
         film.save(out / "preview.json", ledger)
 
 
-def render_one(folder, out, state, i, url, report, cache_key, fresh):
+def render_one(folder, out, state, i, url, report, cache_key, fresh, native=False):
     import tela
     c = state["shots"][i]
     ledger = load(out, state)
@@ -119,6 +119,6 @@ def render_one(folder, out, state, i, url, report, cache_key, fresh):
         if result.exists() and film.digest(path.read_bytes()) == film.load(result)["sha256"]:
             return path
     seed = secrets.randbelow(2**31) if fresh and c["id"] in info else None
-    path = tela.take(url, out, *job, report, previous=prev, cache_key=cache_key, seed=seed)
+    path = tela.take(url, out, *job, report, previous=prev, cache_key=cache_key, seed=seed, native=native)
     promote(out, state, i, path.parent.name, ledger)
     return path
